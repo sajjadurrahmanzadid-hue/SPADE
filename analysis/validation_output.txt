@@ -1,0 +1,37 @@
+[PASS] One-way ANOVA F matches scipy.f_oneway  — SPADE=84.929928 scipy=84.929928
+[PASS] One-way ANOVA p matches scipy.f_oneway  — SPADE=2.087716e-06 scipy=2.087716e-06
+[PASS] SS_total = SS_treatment + SS_error
+[PASS] Harmonic-mean n correct for unequal replication  — SPADE=2.5714 ref=2.5714
+[PASS] eta-squared matches definition
+[PASS] omega-squared matches Hays formula
+[PASS] Dixon Q: borderline value at n=10 not flagged (Rorabacher example)  — 0.167 gives Q≈0.444 < 0.466
+[PASS] Dixon Q: obvious outlier at n=3 flagged
+[PASS] Dixon Q statistic matches manual
+[PASS] Grubbs critical value matches two-sided formula
+[PASS] Grubbs flags the obvious outlier (9.0)
+[PASS] CLD: all non-significant pairs share a letter  — {'A': 'a', 'B': 'ab', 'C': 'bc', 'D': 'cd', 'E': 'd'}
+[PASS] CLD: all significant pairs share no letter  — {'A': 'a', 'B': 'ab', 'C': 'bc', 'D': 'cd', 'E': 'd'}
+[PASS] Contrast SE = sqrt(MSE*(1/ni+1/nj))
+[PASS] Contrast p two-sided from t-dist
+[PASS] Two-way: complete factorial detected
+[PASS] Two-way: Type III table has interaction row
+[PASS] Two-way: incomplete design correctly flagged (empty cells)  — 8 filled of 16
+[PASS] Two-way: additive Type II model is identifiable and fits on incomplete design
+[PASS] Dunn (Bonferroni) p-values equal scikit-posthocs, 50 random datasets with ties  — max |diff| = 2.9e-15
+[PASS] N applied: 175 kg N/ha on a 0.04 m² pot = 0.70 g N/pot
+[PASS] NUE: all six indices match hand calculation (tolerance 1e-9)  — PFP-N=17.1429, AE-N=5.7143, RE-N=20.7143, PE-N=27.5862, NHI=77.4194, Protein=11.4000
+[PASS] NUE: missing straw N% gives NaN for RE-N, PE-N, NHI only
+[PASS] NUE: PE-N withheld when N uptake does not exceed control
+[PASS] NUE: per-pot PFP-N, AE-N, RE-N average to the treatment-mean indices
+[PASS] Tukey HSD p-values agree with scipy.stats.tukey_hsd (30 random designs, unequal n)  — max |diff| = 3.3e-16
+[PASS] CLD letter groups identical to insert-absorb (Piepho 2004) and networkx maximal cliques (2000 random patterns, 2-8 treatments)
+[PASS] CLD valid on all 2000 patterns (NS pairs share, significant pairs do not)
+[PASS] Grubbs decisions agree with scikit-posthocs.outliers_grubbs (500 samples, n=3-10)  — 500/500 agree
+[PASS] Dixon's Q false-positive rate on clean normal data is ≤ 0.05 (n = 3, 5, 10)  — n=3: 0.050, n=5: 0.050, n=10: 0.049
+[PASS] Two-way full mode: control aliasing detected (rank-deficient) and removed (full rank)
+[PASS] Pooled-residual test: t and Bonferroni p equal statsmodels outlier_test (40 designs)  — max |dt| = 3.3e-14, max |dp| = 2.8e-14
+[PASS] Two-way Type III (sum-to-zero coding) equals Type II main effects in a balanced design; treatment coding would not
+
+============================================================
+PASSED: 33    FAILED: 0
+All validation checks passed.
