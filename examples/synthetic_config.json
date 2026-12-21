@@ -1,0 +1,27 @@
+{
+  "experiment_name": "SYNTHETIC DEMONSTRATION DATA (not measurements)",
+  "institution": "",
+  "header_caption": "",
+  "details": [
+    [
+      "Data",
+      "Synthetic — simulated with known effects; not experimental measurements"
+    ],
+    [
+      "Experimental design",
+      "CRD — 8 treatments × 3 replicates (24 pots)"
+    ],
+    [
+      "Generator",
+      "examples/generate_synthetic_data.py (seed 20261220)"
+    ]
+  ],
+  "sidebar_notes": [
+    [
+      "About this dataset",
+      "Simulated values with known effects: N rate affects growth and yield; nano spray raises grain N by 0.15 percentage points. Contains one planted keying error (T5-R2 plant height), one lost pot (T2-R3 grain) and missing straw N% for T8."
+    ]
+  ],
+  "data_entry_note": "",
+  "crop": "Wheat (simulated)"
+}
