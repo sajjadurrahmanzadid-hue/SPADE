@@ -201,8 +201,8 @@ MIT License — see [LICENSE.txt](LICENSE.txt).
 
 ## Contact
 
-**Sajjadur Rahman**
-Department of Soil, Water and Environment, University of Dhaka, Bangladesh
-Dhaka University Nanotechnology Centre, University of Dhaka, Bangladesh
-✉️ sajjadur-2019517276@swe.du.ac.bd
+**Sajjadur Rahman**<br>
+Department of Soil, Water and Environment, University of Dhaka, Bangladesh<br>
+Dhaka University Nanotechnology Centre, University of Dhaka, Bangladesh<br>
+✉️ sajjadur-2019517276@swe.du.ac.bd<br>
 🌐 [sajjadur-rahman.com](https://sajjadur-rahman.com)
