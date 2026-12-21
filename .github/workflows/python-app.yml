@@ -1,24 +1,31 @@
-name: Validate SPADE statistical core
+name: Validate SPADE
 
 on:
   push:
-    branches: [ main ]
   pull_request:
-    branches: [ main ]
 
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-
-    - name: Set up Python 3.11
-      uses: actions/setup-python@v5
-      with:
-        python-version: "3.11"
-
-    - name: Install dependencies
-      run: pip install numpy scipy statsmodels pandas
-
-    - name: Run SPADE validation harness
-      run: python validate_spade.py
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt
+      - name: Statistical validation suite (33 checks)
+        run: python validate_spade.py
+      - name: Reproduce the illustrative example
+        run: |
+          python examples/generate_synthetic_data.py
+          python examples/run_illustrative_example.py
+      - name: App starts without errors (headless smoke test)
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          at = AppTest.from_file("spade_app.py", default_timeout=300)
+          at.run()
+          assert not at.exception, [e.value for e in at.exception]
+          print("SPADE app ran without exceptions")
+          PY
