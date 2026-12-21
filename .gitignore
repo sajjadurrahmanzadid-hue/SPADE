@@ -216,3 +216,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# SPADE: personal experiment data and profile stay local
+*.xlsx
+!examples/synthetic_data.xlsx
+spade_config.json
+_backup*/
+paper/
