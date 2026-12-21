@@ -12,7 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.txt)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)]()
 [![Offline](https://img.shields.io/badge/Runs-Offline-success)]()
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20634853.svg)](https://doi.org/10.5281/zenodo.20634853)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20634852.svg)](https://doi.org/10.5281/zenodo.20634852)
 
 ---
 
@@ -183,11 +183,11 @@ The sidebar **Download Excel** button adds computed sheets (NUE indices, biologi
 If you use SPADE in your research, please cite:
 
 ```
-Rahman, S. (2026). SPADE: Statistical Platform for Agronomic Data Evaluation [Computer software].
-Zenodo. https://doi.org/10.5281/zenodo.20634853
+Rahman, S. (2026). SPADE: Statistical Platform for Agronomic Data Evaluation (v1.1.0) [Computer software].
+Zenodo. https://doi.org/10.5281/zenodo.25467910
 ```
 
-Each GitHub release is archived on Zenodo with its own DOI; `CITATION.cff` gives the citation for the current version.
+To cite all versions, use the concept DOI [10.5281/zenodo.20634852](https://doi.org/10.5281/zenodo.20634852). Each GitHub release is archived on Zenodo with its own DOI.
 
 ---
 

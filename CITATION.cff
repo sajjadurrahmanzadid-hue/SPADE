@@ -4,6 +4,7 @@ title: "SPADE: Statistical Platform for Agronomic Data Evaluation"
 type: software
 version: 1.1.0
 license: MIT
+doi: 10.5281/zenodo.20634852
 repository-code: "https://github.com/sajjadurrahmanzadid-hue/SPADE"
 abstract: >-
   An open-source, locally running Python/Streamlit application for nitrogen use
