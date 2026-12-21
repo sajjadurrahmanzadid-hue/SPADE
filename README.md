@@ -2,14 +2,14 @@
 
 ### Statistical Platform for Agronomic Data Evaluation
 
-> An open-source, locally-running Python dashboard for standardised nitrogen use efficiency (NUE) analysis in controlled agricultural pot experiments.
+> An open-source, locally running Python application for standardised nitrogen use efficiency (NUE) analysis in completely randomised pot and small-plot experiments with any grain crop — wheat, rice, maize, barley and others.
 
 ---
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-blue?logo=python&logoColor=white)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python&logoColor=white)](https://python.org)
 [![Validate SPADE](https://github.com/sajjadurrahmanzadid-hue/SPADE/actions/workflows/python-app.yml/badge.svg)](https://github.com/sajjadurrahmanzadid-hue/SPADE/actions/workflows/python-app.yml)
 [![Streamlit](https://img.shields.io/badge/Built%20with-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.txt)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)]()
 [![Offline](https://img.shields.io/badge/Runs-Offline-success)]()
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20634853.svg)](https://doi.org/10.5281/zenodo.20634853)
@@ -18,203 +18,163 @@
 
 ## What is SPADE?
 
-SPADE addresses a gap in agricultural research tooling: no existing open-source tool integrates structured data entry, multi-index NUE computation, factorial ANOVA with correct compact letter display (CLD), outlier detection, and publication-ready figure and report export within a single accessible application.
+Analysing a fertilizer pot experiment usually means moving data between a spreadsheet, a statistics package, a plotting tool and a word processor. SPADE puts the whole path in one application: structured data entry, five NUE indices, one- and two-way ANOVA with a correct compact letter display (CLD), outlier screening, publication figures, and a Word report. It runs in the browser on your own computer, needs no internet connection after installation, and costs nothing.
 
-SPADE was developed at the **Dhaka University Nanotechnology Centre (DUNTC)**, University of Dhaka, as part of an MSc research project comparing nano-urea versus conventional granular urea on wheat (*BARI Gom 33*) under a Completely Randomised Design (CRD).
+SPADE targets completely randomised designs (CRD) with **8 treatments**, typically 3 replicates, where treatments combine N rates with an application method. It is crop-neutral: the crop name and the N-to-protein factor (5.7 wheat, 5.95 rice, 6.25 maize and most crops) are set in the sidebar, and parameter labels such as "Spike/Ear length" can be renamed in the experiment profile.
 
 ---
 
 ## Key Features
 
-### Statistical Analysis
-- **One-Way ANOVA** with Tukey HSD post-hoc and compact letter display (CLD) using the Piepho (2004) maximal clique algorithm — the only correct method for non-monotonic significance patterns
-- **Two-Way Factorial ANOVA** (N rate × foliar type) with Type III SS for unbalanced designs, interaction plots, and cell means
-- **Effect sizes** (η² and ω²) reported alongside every ANOVA — addresses a systematic gap in agricultural publications
-- **Kruskal-Wallis + Dunn's test** as a non-parametric fallback for n=3 or discrete parameters
-- **Residual Q-Q plots** for normality assessment (more informative than Shapiro-Wilk at n=3)
+### Statistical analysis
+- **One-way ANOVA** with Tukey HSD (Tukey–Kramer for unequal n) and a compact letter display from maximal-clique enumeration (Piepho 2004)
+- **Planned contrasts** on the pooled error with Holm adjustment
+- **Two-way factorial ANOVA** (N rate × application method): Type III SS with sum-to-zero coding for the complete factorial; additive Type II model, with aliased cells removed, for the full incomplete design
+- **Effect sizes** (η², ω², partial η², partial ω²) with every ANOVA
+- **Kruskal-Wallis + Dunn's test** (Bonferroni) as a non-parametric fallback
+- **Residual Q-Q plot** with Shapiro-Wilk on pooled residuals (reference only)
 
-### Nitrogen Use Efficiency
-- **All five NUE indices** computed simultaneously from the same data entry:
-  - PFP-N (Partial Factor Productivity)
-  - AE-N (Agronomic Efficiency)
-  - RE-N (Recovery Efficiency)
-  - PE-N (Physiological Efficiency)
-  - NHI (Nitrogen Harvest Index)
-  - Grain protein (N% × 5.7, wheat-specific)
-- **Nitrogen balance** (N applied − crop N uptake − ΔSoil N)
-- **Multi-nutrient uptake** (N, P, K, S, Ca, B) from tissue concentrations
+### Nitrogen use efficiency
+- **PFP-N, AE-N, RE-N, PE-N, NHI** and grain protein (N% × a crop-specific factor), on one per-pot basis (applied N converted from kg N/ha to g N/pot)
+- **Per-pot indices** feed one-way ANOVA and Tukey HSD, so NUE differences can be tested, not just tabulated
+- Indices that cannot be computed from the data entered are reported as missing, never silently estimated
+- **Nitrogen balance** and **multi-nutrient uptake** (N, P, K, S, Ca, B)
 
-### Data Management
-- **30 agronomic parameters** across Growth & Biometrics, Harvest & Quality, and Soil Analysis
-- **Persistent Excel storage** with named sheets: Raw Data, Pre-Experiment Soil, NUE Indices, Bio Yield & HI, N Balance, Data Flags
-- **Pre-experiment baseline soil** data entry and pre/post comparison
-- **Editable treatment descriptions** — propagate to all tables, figures, and report
-- **Data Quality Flags** audit trail (Verified / Suspect / Excluded)
+### Outlier screening
+- **Dixon's Q** (Rorabacher 1991 critical values) and **Grubbs' test**, with plain-language explanations
+- **Pooled-residual test** — Bonferroni test on externally studentized ANOVA residuals. At n = 3 it detects a 5-SD error in 64% of simulated experiments, against 9% for Dixon's Q, at the same 5% false-positive rate (`analysis/outlier_power_simulation.py`)
+- Full scan across all 39 parameters, and a data-quality flag audit trail
 
-### Outlier Detection
-- **Dixon's Q test** (designed for n=3–10) with plain-language explanations
-- **Grubbs' test** as secondary check
-- **Full scan mode** across all 30 parameters simultaneously
-- **Monte Carlo power analysis** — Dixon's Q has ~28% power for a 2σ outlier at n=3 (documented in UI)
+### Data management
+- **39 parameters** in three groups: Growth & Biometrics (12), Harvest & Quality (17), Soil (10)
+- **Editable treatment descriptions and N rates**, and an **editable basal fertilizer table**
+- Persistent Excel storage (`spade_data.xlsx`) with named sheets
+- Optional **experiment profile** (`spade_config.json`) for treatment structure, factor levels, contrasts and report details
 
-### Visualisation & Export
-- **Bar charts** with Okabe-Ito colourblind-safe palette, CLD letters, SD/SE error bars, significance brackets (*, **, ***)
-- **Strip plots** showing individual replicate values (honest for n=3)
-- **Scatter plots** with Pearson r and regression line
-- **Radar charts** for multi-parameter, multi-treatment comparison
-- **PNG and JPG export** at 2× resolution with content-aware table dimensions
-- **Per-parameter CSV export** for easy sharing with collaborators
-
-### Reporting
-- **Word document (.docx) report** with formatted ANOVA tables, treatment means, NUE indices, N balance, and statistical notes — ready for thesis or manuscript submission
-- **Significance summary prose** auto-generated per parameter — copy-paste ready sentences for your Results section
-- **Plain-text report** covering all parameters with entered data
+### Visualisation & export
+- Bar charts with CLD letters and SD/SE error bars, strip plots, scatter/correlation, radar and interaction plots — Okabe-Ito colourblind-safe palette
+- PNG/JPG export at 2× resolution, CSV export, and a **Word (.docx) report** with ANOVA tables, means, NUE indices and auto-generated significance sentences
 
 ---
 
 ## Installation
 
-### Requirements
-- Python 3.9 or higher
-- No internet connection required after installation
+Requires Python 3.11. No internet connection is needed after installation.
 
-### Steps
-
-**1. Clone the repository**
 ```bash
 git clone https://github.com/sajjadurrahmanzadid-hue/SPADE.git
-cd spade
-```
-
-**2. Install dependencies**
-```bash
+cd SPADE
 pip install -r requirements.txt
+streamlit run spade_app.py
 ```
-**Or with conda (recommended for exact reproducibility):**
+
+**With conda (recommended for exact reproducibility):**
 ```bash
 conda env create -f environment.yml
 conda activate spade
-streamlit run wheat_dashboard.py
+streamlit run spade_app.py
 ```
 
-> **Note on kaleido (for PNG/JPG export):** On some systems `pip install kaleido` may fail. If so, try `pip install kaleido==0.2.1`. PNG/JPG export is optional — all other features work without it.
-
-**Or install with conda (recommended for exact reproducibility):**
+**With Docker:**
 ```bash
-conda env create -f environment.yml
-conda activate spade
+docker build -t spade:1.1 .
+docker run --rm -p 8501:8501 spade:1.1
 ```
 
-**3. Run SPADE**
-```bash
-streamlit run wheat_dashboard.py
-```
+SPADE opens at `http://localhost:8501`.
+
+> All versions are pinned. In particular `pyarrow==15.0.2` must accompany `numpy==1.26.4`: newer pyarrow releases require NumPy 2 and stop the data editor from loading.
+
 ### Run the validation suite
 
 ```bash
 python validate_spade.py
 ```
 
-This cross-checks all statistical routines against independent references.
-Exit code 0 = all checks passed.
-
-**4. Open in browser**
-
-SPADE opens automatically at `http://localhost:8501`. If it does not, navigate there manually.
+33 checks compare SPADE's routines with independent implementations (SciPy, statsmodels, scikit-posthocs, networkx), hand-calculated known answers, and published critical values. Exit code 0 means all checks passed.
 
 ---
 
 ## Quick Start
 
-### With sample data
-A sample dataset is included in `sample_data/sample_wheat_data.xlsx`. Copy it to the same folder as `wheat_dashboard.py` and rename it `wheat_data.xlsx`, then run SPADE.
+### With the synthetic example dataset
+```bash
+python examples/generate_synthetic_data.py      # writes examples/synthetic_data.xlsx
+cp examples/synthetic_data.xlsx spade_data.xlsx
+cp examples/synthetic_config.json spade_config.json
+streamlit run spade_app.py
+```
+
+The synthetic dataset is **simulated, not measured**. Its true effects are documented in `examples/generate_synthetic_data.py` and `examples/synthetic_truth.csv`. It includes one planted keying error, one lost pot and one set of unanalysed samples, so that SPADE's safeguards can be seen at work. `python examples/run_illustrative_example.py` reproduces every number in the SPADE paper's illustrative example.
 
 ### With your own data
-1. Run SPADE
-2. Navigate to the **📋 Data Entry** tab
-3. Enter your replicate values directly in the editable tables
-4. Click **💾 Save** — data is stored in `wheat_data.xlsx` in the same folder
-5. Proceed to any analysis tab
-
-### Adapting to a different experiment
-SPADE is designed for CRD experiments with up to 8 treatments and 3–6 replicates. To adapt it:
-- Edit treatment descriptions directly in **Data Entry → Edit Treatment Descriptions**
-- Enter your N rate per treatment via the T_INFO structure in `wheat_dashboard.py` (lines 55–90)
-- Adjust the pot area in the sidebar for your N balance calculation
+1. Run SPADE and open the **📋 Data Entry** tab
+2. Set treatment descriptions and N rates, and the basal fertilizers
+3. Enter replicate values in the tables (leave missing values blank)
+4. Click **💾 Save** — data are stored in `spade_data.xlsx` next to `spade_app.py`
+5. Use the analysis tabs
 
 ---
 
 ## Data Format
 
-SPADE saves data to `wheat_data.xlsx` with the following sheets:
+`spade_data.xlsx` contains:
 
 | Sheet | Contents |
 |-------|----------|
-| Raw Data | 24-row master dataset (8 treatments × 3 replicates, 30 parameters) |
-| Pre-Experiment Soil | 3 composite baseline soil samples |
-| NUE Indices | Computed five-index NUE per treatment |
-| Bio Yield & HI | Biological yield and harvest index |
-| N Balance | Nitrogen balance components per treatment |
-| Data Flags | Audit trail for quality-flagged observations |
+| Raw Data | One row per pot (8 treatments × replicates) and 39 parameter columns |
+| Pre-Experiment Soil | Baseline soil samples |
+| Treatments | Treatment ID, description and N applied (kg N/ha) |
+| Basal Fertilizers | Fertilizer name and rate (kg/ha) |
+| Settings | Crop, N-to-protein factor, pot area |
 
-If you have existing data in a flat Excel file (one sheet, columns matching the parameter names), SPADE will load it automatically on first run and convert to the multi-sheet format on the next save.
+Files saved by SPADE 1.0 under the old name `wheat_data.xlsx` are still read; the next Save writes `spade_data.xlsx`.
+
+The sidebar **Download Excel** button adds computed sheets (NUE indices, biological yield, N balance, data flags). A flat one-sheet file with matching column names also loads.
 
 ---
+
 ## Repository Structure
 
-| File | Description |
+| Path | Description |
 |------|-------------|
-| `wheat_dashboard.py` | Main Streamlit application — run this |
-| `spade_stats.py` | Pure statistical core (no Streamlit dependency) — importable and testable independently |
-| `validate_spade.py` | Automated validation harness — 17 checks against independent references |
-| `requirements.txt` | Python dependencies |
-| `USER_GUIDE.md` | Detailed usage guide with tab-by-tab walkthrough |
+| `spade_app.py` | Streamlit application — run this (`wheat_dashboard.py` still works as a launcher for older instructions) |
+| `spade_stats.py` | Statistical core with no Streamlit dependency — importable and testable |
+| `validate_spade.py` | Validation harness (33 checks) |
+| `examples/` | Synthetic data generator, example profile, and the script that reproduces the paper's example |
+| `analysis/outlier_power_simulation.py` | Monte Carlo power study of the outlier tests |
+| `requirements.txt`, `environment.yml`, `Dockerfile` | Pinned environments |
+| `.github/workflows/python-app.yml` | Continuous integration: validation suite, illustrative example and app start-up test on every push |
+| `CITATION.cff`, `LICENSE.txt` | Citation metadata and MIT licence |
+| `USER_GUIDE.md` | Tab-by-tab guide |
 | `CONTRIBUTING.md` | Contribution guidelines |
-| `environment.yml` | Conda environment file — pins exact dependency versions for reproducibility |
-| `sample_data/` | Sample dataset for demonstration |
 
 ## Tabs Overview
 
 | Tab | Contents |
 |-----|----------|
-| 📋 Data Entry | Editable parameter tables, treatment description editor, pre-experiment soil, data flags |
-| 📊 One-Way ANOVA & Tukey | F-test, Tukey HSD, CLD, Q-Q plot, Kruskal-Wallis, Dunn's test, CSV export |
-| 📊 Two-Way ANOVA | Factorial N rate × foliar type, Type III SS, interaction plot |
-| ⚗️ NUE & R:S Ratio | Five NUE indices, grain protein, root:shoot ratio with ANOVA |
-| 🌱 Nutrient Dynamics | Multi-nutrient uptake, biological yield, N balance, pre/post soil comparison |
-| 🔍 Outlier Tests | Dixon's Q + Grubbs per parameter, full scan, manual flags |
-| 📈 Figures | Bar chart, strip plot, scatter/correlation, radar chart — all exportable |
-| 📄 Report Draft | .docx report download, significance summary prose, plain-text draft |
+| 📋 Data Entry | Parameter tables, treatments and N rates, basal fertilizers, baseline soil, data flags |
+| 📊 One-Way ANOVA & Tukey | F-test, effect sizes, Tukey HSD, CLD, planned contrasts, Q-Q plot, Kruskal-Wallis, Dunn's test |
+| 📊 Two-Way ANOVA | N rate × application method, interaction plot, cell means |
+| ⚗️ NUE & R:S Ratio | Five NUE indices and grain protein, per-pot NUE ANOVA, root:shoot ratio |
+| 🌱 Nutrient Dynamics | Nutrient uptake, biological yield, N balance, pre/post soil |
+| 🔍 Outlier Tests | Dixon's Q, Grubbs, pooled-residual test, full scan, flags |
+| 📈 Figures | Bar, strip, scatter, radar charts — exportable |
+| 📄 Report Draft | Word report, significance sentences, plain-text report |
 
 ---
 
 ## Statistical Methods
 
-| Method | Implementation |
-|--------|---------------|
-| Tukey HSD CLD | Piepho (2004) maximal clique algorithm |
-| Two-way ANOVA | statsmodels OLS + anova_lm, Type II or III SS |
-| Effect sizes | η² (eta-squared) and ω² (omega-squared, bias-corrected) |
-| Outlier detection | Dixon's Q test + Grubbs' test |
-| Non-parametric | Kruskal-Wallis + Dunn's test (Bonferroni correction) |
-| Normality check | Residual Q-Q plot (16 df for 8×3 design) |
-| NUE indices | Per Baligar et al. (2001) |
-
-### Key references
-- Piepho, H.P. (2004). *JCGS*, 13(2), 456–466 — CLD algorithm
-- Langsrud, Ø. (2003). *Statistics and Computing*, 13, 163–167 — Type III SS
-- Dixon, W.J. (1953). *Biometrics*, 9(1), 74–89 — outlier test
-- Baligar, V.C. et al. (2001). *Comm. Soil Sci. Plant Anal.*, 32(7–8), 921–950 — NUE indices
-
----
-
-## Case Study
-
-SPADE was developed using a pot experiment evaluating nano-urea versus conventional granular urea on wheat (*BARI Gom 33*) at the Dhaka University Nanotechnology Centre:
-
-- **Design:** CRD, 8 treatments × 3 replicates (24 pots, 10 kg soil each)
-- **Treatments:** Factorial structure of N rate (0, 50, 75, 100% RDN = 0–175 kg N ha⁻¹) × foliar type (water spray, nano urea, granulated urea spray)
-- **Funder:** Dhaka University Nanotechnology Centre (DUNTC), Bangladesh
+| Method | Implementation | Reference |
+|--------|---------------|-----------|
+| Tukey HSD CLD | Maximal-clique enumeration | Piepho (2004) |
+| LSD (reference only) | Harmonic-mean replication | Piepho (2018) |
+| Two-way ANOVA | statsmodels OLS; Type III (sum-to-zero) or Type II | Langsrud (2003) |
+| Effect sizes | η², ω², partial η², partial ω² | Olejnik & Algina (2003) |
+| Outliers | Dixon's Q, Grubbs, studentized-residual Bonferroni test | Dixon (1953); Rorabacher (1991); Grubbs (1969); Cook & Weisberg (1982) |
+| Non-parametric | Kruskal-Wallis + Dunn (Bonferroni) | Dunn (1964) |
+| NUE indices | Difference method, per-pot basis | Dobermann (2005); Baligar et al. (2001) |
 
 ---
 
@@ -223,36 +183,26 @@ SPADE was developed using a pot experiment evaluating nano-urea versus conventio
 If you use SPADE in your research, please cite:
 
 ```
-Rahman, S. (2025). SPADE: Statistical Platform for Agronomic Data Evaluation (v1.0.0).
-Dhaka University Nanotechnology Centre (DUNTC), University of Dhaka.
+Rahman, S. (2026). SPADE: Statistical Platform for Agronomic Data Evaluation [Computer software].
 Zenodo. https://doi.org/10.5281/zenodo.20634853
 ```
 
-> **Permanent DOI:** [https://doi.org/10.5281/zenodo.20634853](https://doi.org/10.5281/zenodo.20634853)  
-> This DOI always resolves to the archived code, independent of GitHub.
-
-A methods paper describing SPADE's analytical framework is in preparation, targeting *Computers and Electronics in Agriculture*.
+Each GitHub release is archived on Zenodo with its own DOI; `CITATION.cff` gives the citation for the current version.
 
 ---
 
 ## Contributing
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-Planned improvements include RCBD support, mixed-effects models, dose-response curve fitting, and cloud deployment.
-
----
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Planned improvements include RCBD and split-plot support with mixed-effects models, any number of treatments, dose-response fitting, and cloud deployment.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
-
----
+MIT License — see [LICENSE.txt](LICENSE.txt).
 
 ## Contact
 
-**Sajjadur Rahman**  
-MSc Candidate, Department of Soil, Water and Environmental Science  
-University of Dhaka | Dhaka University Nanotechnology Centre (DUNTC)  
-National Science and Technology Fellow, Ministry of Science and Technology, Bangladesh  
+**Sajjadur Rahman**
+Department of Soil, Water and Environment, University of Dhaka, Bangladesh
+Dhaka University Nanotechnology Centre, University of Dhaka, Bangladesh
+✉️ sajjadur-2019517276@swe.du.ac.bd
 🌐 [sajjadur-rahman.com](https://sajjadur-rahman.com)

@@ -1,7 +1,7 @@
 # SPADE User Guide
 
 **Statistical Platform for Agronomic Data Evaluation**  
-Version 1.0 | Dhaka University Nanotechnology Centre (DUNTC)
+Version 1.1
 
 ---
 
@@ -29,21 +29,23 @@ Version 1.0 | Dhaka University Nanotechnology Centre (DUNTC)
 
 ```bash
 pip install -r requirements.txt
-streamlit run wheat_dashboard.py
+streamlit run spade_app.py
 ```
 
-SPADE opens at `http://localhost:8501`. Data is auto-saved to `wheat_data.xlsx` in the same folder.
+SPADE opens at `http://localhost:8501`. Data is auto-saved to `spade_data.xlsx` in the same folder.
 
 ### First run with existing data
 
-If you have a flat Excel file (single sheet, columns matching SPADE parameter names), place it in the same folder as `wheat_dashboard.py` named `wheat_data.xlsx`. SPADE will load it automatically and convert to multi-sheet format on next save.
+If you have a flat Excel file (single sheet, columns matching SPADE parameter names), place it in the same folder as `spade_app.py` named `spade_data.xlsx`. SPADE will load it automatically and convert to multi-sheet format on next save.
 
 ### Sidebar controls
 
 | Control | Description |
 |---------|-------------|
-| Pot area (m²) | Used for N balance calculation. Default 0.04 m² (25 cm diameter pot). |
-| 💾 Save | Writes all data to `wheat_data.xlsx` with named sheets |
+| Crop | Crop name, shown in the header and report |
+| N-to-protein factor | Grain protein = grain N% × factor (5.7 wheat, 5.95 rice, 6.25 maize and most crops) |
+| Pot area (m²) | Converts N rates to g N/pot for NUE indices and N balance. Default 0.04 m². |
+| 💾 Save | Writes all data to `spade_data.xlsx` with named sheets |
 | 🔄 Reload | Reloads data from disk (also reloads pre-experiment soil) |
 | Data completeness | Progress bar showing filled cells per group |
 
@@ -53,22 +55,26 @@ If you have a flat Excel file (single sheet, columns matching SPADE parameter na
 
 ### Parameter groups
 
-SPADE manages **30 parameters** across three groups:
+SPADE manages **39 parameters** across three groups:
 
 **Growth & Biometrics (12 parameters)**  
 Plant height, tiller count, SPAD at tillering, SPAD at heading, LAI, stem diameter, spike length, root length, shoot fresh weight, root fresh weight, shoot dry weight, root dry weight
 
-**Harvest & Quality (18 parameters)**  
+**Harvest & Quality (17 parameters)**  
 Grains/spike, spikelets/spike, 1000-grain weight, grain yield, straw yield, grain N%, straw N%, grain B, straw B, grain P, straw P, grain K, straw K, grain S, straw S, grain Ca, straw Ca
 
 **Soil Analysis (10 parameters)**  
 pH, EC, organic carbon, total N, residual inorganic N, available P, exchangeable K, available S, exchangeable Ca, hot-water soluble B
 
-> **Tip:** Hover over any column header to see a tooltip with the measurement method, units, and typical ranges for wheat.
+> **Tip:** Hover over any column header to see a tooltip with the measurement method and units.
 
-### Editing treatment descriptions
+### Treatments — descriptions and N rates
 
-Open **Edit Treatment Descriptions** to customise the label for each treatment. Changes propagate immediately to all tables, figures, tooltips, and the generated report.
+Open **Treatments — descriptions and N rates** to edit the label and the total N applied (kg N/ha) for each of the 8 treatments. Changes propagate immediately to all tables, figures, NUE indices, and the generated report, and are saved to the **Treatments** sheet of `spade_data.xlsx`.
+
+### Basal fertilizers
+
+Open **Basal fertilizers** to record the fertilizers applied to every pot (name and rate in kg/ha). Rows can be added, edited, or deleted. The table is saved to the **Basal Fertilizers** sheet and printed in the sidebar and the report.
 
 ### Pre-experiment baseline soil
 
@@ -86,7 +92,7 @@ Open **Data Quality Flags & Audit Trail** to flag individual replicate values. C
 | ⚠ Suspect — review | Unusual value that needs checking |
 | ❌ Excluded from analysis | Value excluded; reason noted |
 
-Flags are saved to the **Data Flags** sheet in `wheat_data.xlsx` and appear in the Outlier Tests tab.
+Flags are saved to the **Data Flags** sheet in `spade_data.xlsx` and appear in the Outlier Tests tab.
 
 ---
 
@@ -133,8 +139,8 @@ Decomposes the treatment effect into:
 
 | Mode | Treatments used | When to use |
 |------|----------------|-------------|
-| Balanced (T2–T7) | 6 treatments in 3×2 factorial | Primary factorial analysis |
-| Full (all 8) | All 8, unbalanced | Exploratory, Type III SS |
+| Balanced (T2–T7) | 6 treatments in a complete 3×2 factorial | Primary factorial analysis; interaction tested with Type III SS (sum-to-zero coding) |
+| Full (all 8) | All 8; not a complete factorial | Exploratory; interaction not estimable, additive model with Type II SS. The control is removed from this model because N0 and "Control" occur only together (aliased); compare it with the planned contrast instead |
 
 ### Interaction
 
@@ -156,6 +162,10 @@ If the interaction (N rate × foliar type) is significant: interpret main effect
 | Grain protein | Grain N% only |
 
 SPADE computes whichever indices are calculable from entered data, flagging unavailable indices.
+
+### Per-pot NUE ANOVA
+
+Below the NUE table, SPADE computes every index for each fertilised pot, using the mean of the control pots as the zero-N reference. Each index then enters one-way ANOVA and Tukey HSD like a measured parameter. The control treatment is excluded because AE-N, RE-N and PE-N are defined relative to it. PE-N is left blank for pots whose N uptake did not exceed the control mean.
 
 ### R:S Ratio
 
@@ -209,13 +219,26 @@ Tests whether the lowest or highest replicate value is statistically unlikely. C
 
 Tests whether the most extreme value deviates more than expected from the group mean. Better for n>6; included as a secondary check.
 
-### ⚠️ Important caveat
+### Pooled-residual test (recommended for n = 3)
 
-At n=3, both tests have **very low statistical power**. Dixon's Q detects only ~28% of 2σ outliers and ~84% of 3σ outliers. A flagged value should always be verified against your field diary before exclusion — the test identifies candidates for review, not values to automatically remove.
+A Bonferroni test on the externally studentized residuals of the one-way ANOVA (Cook & Weisberg 1982). It estimates the error SD from all treatments (16 error df in an 8 × 3 design) rather than from one group of three.
+
+### ⚠️ Important caveat: power at n = 3
+
+Dixon's Q and Grubbs' test use only the three values of one treatment, so at n = 3 they have almost no power. In SPADE's Monte Carlo study (`analysis/outlier_power_simulation.py`, 100 000 runs per cell), Dixon's Q flagged a single shifted value in:
+
+| Shift | Dixon's Q (n = 3) | Pooled-residual test (8 × 3) |
+|-------|-------------------|------------------------------|
+| 3 SD  | 5%  | 16% |
+| 5 SD  | 9%  | 64% |
+| 10 SD | 17% | 100% |
+| 20 SD | 33% | 100% |
+
+All tests keep a 5% false-positive rate on clean data. Use the pooled-residual test as the primary screen when n = 3. A flagged value should always be verified against your field or laboratory records before exclusion — the tests identify candidates for review, not values to remove automatically.
 
 ### Full scan
 
-The **Run full outlier scan** button tests all 30 parameters simultaneously and returns a summary table of every flagged value.
+The **Run full outlier scan** button tests all 39 parameters simultaneously and returns a summary table of every flagged value.
 
 ---
 
@@ -234,13 +257,13 @@ The **Run full outlier scan** button tests all 30 parameters simultaneously and 
 
 In bar chart mode, choose:
 - **None** — no brackets
-- **vs Control (T1)** — brackets only for treatments significantly different from T1
+- **vs Control** — brackets only for treatments significantly different from the control
 - **All significant pairs** — all Tukey HSD significant pairs
 
 ### Radar chart normalisation
 
 - **% of max treatment** — each parameter scaled to its highest treatment mean
-- **% of T1 (control)** — each parameter scaled relative to the unfertilised control
+- **% of control** — each parameter scaled relative to the control treatment
 
 ---
 
@@ -255,7 +278,7 @@ Click **⬇ Download .docx report** to get a formatted Word document containing:
 - NUE indices table
 - Multi-nutrient uptake table (if data available)
 - N balance table (if data available)
-- Field events documentation
+- Basal fertilizers and N rates
 - Statistical notes
 
 ### Significance summary
@@ -269,7 +292,7 @@ Select a parameter and the text area below shows two copy-paste sentences:
 
 | Export | Location | Format |
 |--------|----------|--------|
-| Full dataset | Sidebar → 💾 Save | .xlsx (6 sheets) |
+| Full dataset | Sidebar → 💾 Save | .xlsx (Raw Data, Pre-Experiment Soil, Treatments, Basal Fertilizers, Settings) |
 | Per-parameter results | ANOVA tab → CSV button | .csv |
 | Figure (PNG) | Figures tab | .png (2× resolution) |
 | Figure (JPG) | Figures tab | .jpg (2× resolution) |
@@ -283,15 +306,15 @@ Select a parameter and the text area below shows two copy-paste sentences:
 
 ## 11. Adapting SPADE to Your Experiment
 
-SPADE is built for the DUNTC nano-urea wheat CRD experiment but can be adapted:
+SPADE is designed for completely randomised pot experiments with **8 treatments**.
 
-**Changing treatment descriptions:** Use the UI — no code editing required.
+**Treatment descriptions, N rates and basal fertilizers:** edit them in the Data Entry tab — no code editing required. They are saved with your data.
 
-**Changing N rates:** Edit the TREATMENTS list in `wheat_dashboard.py` (lines 55–90). Each entry has an `"n"` key for the N rate in kg/ha.
+**Experiment profile (`spade_config.json`):** to change the experiment name, report details, treatment colour groups, the two-way factor levels, the balanced factorial subset, or the planned contrasts, copy `examples/synthetic_config.json` next to `spade_app.py`, rename it `spade_config.json`, and edit it. Keys you leave out keep their defaults. The sidebar shows which profile is active.
 
-**Different number of treatments or replicates:** Significant code changes are required. Currently fixed at 8 treatments × 3 replicates (24 rows).
+**Replicates:** the blank entry template has 3 replicates per treatment. More replicates can be imported from Excel (one row per pot); all statistics use however many values are present.
 
-**Different crop protein conversion factor:** Change `5.7` in the `nue_dataframe()` function to the appropriate crop-specific factor (e.g. 6.25 for a generic factor, 5.83 for wheat alternative, 6.38 for rice).
+**Other crops:** set the crop name and the N-to-protein factor in the sidebar (5.7 wheat, 5.95 rice, 6.25 maize and most crops). Cereal-specific labels can be renamed in `spade_config.json`, e.g. `"param_labels": {"spikeL": "Ear Length (cm)", "grainsSpk": "Kernels per Ear"}`.
 
 ---
 
@@ -299,11 +322,11 @@ SPADE is built for the DUNTC nano-urea wheat CRD experiment but can be adapted:
 
 ### Why maximal clique CLD?
 
-The naive CLD algorithm (linear sweep) produces incorrect letter assignments for non-monotonic significance patterns — a situation common in agricultural experiments where intermediate doses overlap in significance with both high and low doses. The Piepho (2004) maximal clique method is mathematically correct for all cases. SPADE's implementation is equivalent to R's `multcomp::cld()`.
+The naive CLD algorithm (linear sweep) produces incorrect letter assignments for non-monotonic significance patterns — a situation common in agricultural experiments where intermediate doses overlap in significance with both high and low doses. The Piepho (2004) maximal clique method is mathematically correct for all cases. SPADE's implementation produces the same letter groups as an independent implementation of Piepho's insert-absorb algorithm and as networkx maximal-clique enumeration on 2,000 random significance patterns (`validate_spade.py`).
 
 ### Type III vs Type II SS
 
-SPADE uses Type III SS by default in the two-way ANOVA (when interaction is explicitly tested). For datasets where no interaction is expected, Type II SS is more appropriate per Langsrud (2003) and is available by selecting "Balanced" mode and noting the small NS interaction.
+When the factorial is complete (Balanced mode), SPADE tests the interaction and reports Type III SS computed with sum-to-zero contrasts — the coding Type III requires. When cells are empty (Full mode), the interaction is not estimable, so SPADE fits the additive model and reports Type II SS (Langsrud 2003).
 
 ### Effect sizes vs p-values
 
@@ -316,7 +339,8 @@ At n=3 per treatment, a non-significant ANOVA (p>0.05) can coincide with a mediu
 | Problem | Solution |
 |---------|----------|
 | `kaleido` not found | `pip install kaleido==0.2.1`. PNG/JPG export is optional. |
-| Data not saving | Ensure `wheat_dashboard.py` folder is writable |
+| `pyarrow requires NumPy 2.0` | Install the pinned versions: `pip install -r requirements.txt` (pins `pyarrow==15.0.2` with `numpy==1.26.4`), or use `environment.yml`. |
+| Data not saving | Ensure `spade_app.py` folder is writable |
 | `KeyError: 'shootDW'` | Restart Streamlit fully (Ctrl+C, then rerun) to clear stale session cache |
 | Double-input in tables | This is fixed in SPADE v1.0. If it recurs, reload the page |
 | Q-Q plot empty | Enter data for at least 4 observations total |
@@ -325,4 +349,4 @@ At n=3 per treatment, a non-significant ANOVA (p>0.05) can coincide with a mediu
 
 ---
 
-*SPADE is developed at the Dhaka University Nanotechnology Centre (DUNTC), University of Dhaka, Bangladesh.*
+*SPADE is developed at the University of Dhaka, Bangladesh. Licensed under MIT.*

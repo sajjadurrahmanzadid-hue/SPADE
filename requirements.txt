@@ -1,13 +1,20 @@
 # SPADE — Statistical Platform for Agronomic Data Evaluation
-# Python dependencies
+# Exact versions tested with Python 3.11 (validate_spade.py: 33/33 checks pass).
 # Install with: pip install -r requirements.txt
+# The same pins are in environment.yml (conda) and used by the Dockerfile.
 
-streamlit>=1.32.0
-pandas>=2.1.0
-numpy>=1.26.0
-plotly>=5.20.0
-scipy>=1.12.0
-statsmodels>=0.14.1
-openpyxl>=3.1.2
-kaleido>=0.2.1
-python-docx>=1.1.0
+streamlit==1.32.2
+pandas==2.2.1
+numpy==1.26.4
+pyarrow==15.0.2        # pyarrow >= 16 requires NumPy 2 and breaks the data editor
+altair==5.2.0
+plotly==5.20.0
+scipy==1.12.0
+statsmodels==0.14.1
+openpyxl==3.1.2
+kaleido==0.2.1
+python-docx==1.1.0
+
+# Optional — extra cross-checks in validate_spade.py
+scikit-posthocs==0.9.0
+networkx==3.2.1

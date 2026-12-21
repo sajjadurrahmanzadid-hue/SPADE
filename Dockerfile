@@ -59,6 +59,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 # Entry point is provided by the micromamba base image (it activates the env and
 # execs this CMD). Change the filename here if the app entry script is renamed.
-CMD ["streamlit", "run", "wheat_dashboard.py", \
+CMD ["streamlit", "run", "spade_app.py", \
      "--server.port=8501", "--server.address=0.0.0.0", \
      "--server.headless=true", "--browser.gatherUsageStats=false"]

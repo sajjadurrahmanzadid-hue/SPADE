@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use SPADE, please cite it using these metadata."
+title: "SPADE: Statistical Platform for Agronomic Data Evaluation"
+type: software
+version: 1.1.0
+license: MIT
+repository-code: "https://github.com/sajjadurrahmanzadid-hue/SPADE"
+abstract: >-
+  An open-source, locally running Python/Streamlit application for nitrogen use
+  efficiency (NUE) analysis of completely randomised fertilizer pot and small-plot
+  experiments: per-pot NUE indices, one- and two-way ANOVA with compact letter
+  displays, planned contrasts, non-parametric tests, outlier screening, figures
+  and a Word report.
+keywords:
+  - nitrogen use efficiency
+  - pot experiment
+  - ANOVA
+  - compact letter display
+  - outlier detection
+  - Streamlit
+authors:
+  - family-names: Rahman
+    given-names: Sajjadur
+    email: sajjadur-2019517276@swe.du.ac.bd
+    affiliation: "Department of Soil, Water and Environment, University of Dhaka; Dhaka University Nanotechnology Centre, University of Dhaka"

@@ -2,7 +2,7 @@
 spade_stats.py — pure statistical core for SPADE (no Streamlit dependency).
 
 These functions are the testable, reusable versions of the algorithms used in
-wheat_dashboard.py. They take plain arrays / dicts instead of reading
+spade_app.py. They take plain arrays / dicts instead of reading
 st.session_state, so they can be imported by the validation harness
 (validate_spade.py) and, ideally, by the dashboard itself to remove duplication.
 
@@ -141,3 +141,190 @@ def contrast_t(mean_i, mean_j, n_i, n_j, mse, df_e):
     t = est / se
     p = 2 * (1 - stats.t.cdf(abs(t), df_e))
     return est, se, t, p
+
+
+# ── NUE INDICES (per pot and per treatment) ───────────────────────────────────
+# Formulas follow Dobermann (2005) and Baligar et al. (2001). All quantities are
+# put on one per-pot basis: applied N is converted from a field rate (kg N/ha)
+# to g N/pot with the pot surface area, so that RE-N is a true recovery fraction.
+NUE_INDICES = ["PFP-N", "AE-N", "RE-N", "PE-N", "NHI", "Protein"]
+PROTEIN_FACTOR_WHEAT = 5.7   # default; use 6.25 for maize and most crops, 5.95 for rice
+
+
+def n_applied_g_per_pot(rate_kg_ha, pot_area_m2):
+    """kg N/ha × m² → g N/pot  (1 kg/ha = 0.1 g/m²)."""
+    return rate_kg_ha * pot_area_m2 / 10.0
+
+
+def n_uptake(grain_y, grain_n_pct, straw_y, straw_n_pct):
+    """Total above-ground N uptake (g/pot) from dry yields (g/pot) and N%."""
+    return grain_y * grain_n_pct / 100.0 + straw_y * straw_n_pct / 100.0
+
+
+def nue_per_pot(gy, gn, sy, sn, n_app, ctrl_gy, ctrl_nu,
+                protein_factor=PROTEIN_FACTOR_WHEAT):
+    """
+    NUE indices for ONE pot, using the control-treatment MEAN as the zero-N
+    reference (the usual difference method for unpaired pot experiments).
+
+    gy, sy   : grain and straw dry yield (g/pot)
+    gn, sn   : grain and straw N concentration (%)
+    n_app    : N applied (g/pot); must be > 0 for PFP/AE/RE/PE
+    ctrl_gy  : mean grain yield of the zero-N control (g/pot)
+    ctrl_nu  : mean total N uptake of the zero-N control (g/pot)
+
+    Returns dict index -> value (np.nan where an input is missing or the
+    index is undefined). PE-N is returned only when the pot took up more N
+    than the control (ΔNU > 0); otherwise the ratio is not interpretable.
+    """
+    nan = np.nan
+    ok = lambda *xs: all(x is not None and not np.isnan(x) for x in xs)
+    out = {k: nan for k in NUE_INDICES}
+    nu = n_uptake(gy, gn, sy, sn) if ok(gy, gn, sy, sn) else nan
+    if ok(gn):
+        out["Protein"] = gn * protein_factor
+    if ok(nu, gy, gn) and nu > 0:
+        out["NHI"] = (gy * gn / 100.0) / nu * 100.0
+    if n_app is None or not n_app > 0:
+        return out
+    if ok(gy):
+        out["PFP-N"] = gy / n_app
+    if ok(gy, ctrl_gy):
+        out["AE-N"] = (gy - ctrl_gy) / n_app
+    if ok(nu, ctrl_nu):
+        out["RE-N"] = (nu - ctrl_nu) / n_app * 100.0
+        dnu = nu - ctrl_nu
+        if ok(gy, ctrl_gy) and dnu > 1e-9:
+            out["PE-N"] = (gy - ctrl_gy) / dnu
+    return out
+
+
+def nue_table_per_pot(rows, rates_kg_ha, pot_area_m2, control_id="T1",
+                      protein_factor=PROTEIN_FACTOR_WHEAT):
+    """
+    rows        : iterable of dicts with keys Treatment, Replicate, grainY,
+                  grainN, strawY, strawN (np.nan allowed).
+    rates_kg_ha : dict treatment -> N rate (kg N/ha).
+    Returns a list of dicts, one per non-control pot, with the six indices.
+    The control mean is taken over control pots with complete data.
+    """
+    rows = list(rows)
+    ctrl = [r for r in rows if r["Treatment"] == control_id]
+    c_gy = np.nanmean([r["grainY"] for r in ctrl]) if ctrl else np.nan
+    c_nu_vals = [n_uptake(r["grainY"], r["grainN"], r["strawY"], r["strawN"])
+                 for r in ctrl]
+    c_nu_vals = [v for v in c_nu_vals if not np.isnan(v)]
+    c_nu = float(np.mean(c_nu_vals)) if c_nu_vals else np.nan
+    out = []
+    for r in rows:
+        if r["Treatment"] == control_id:
+            continue
+        n_app = n_applied_g_per_pot(rates_kg_ha[r["Treatment"]], pot_area_m2)
+        idx = nue_per_pot(r["grainY"], r["grainN"], r["strawY"], r["strawN"],
+                          n_app, c_gy, c_nu, protein_factor=protein_factor)
+        out.append({"Treatment": r["Treatment"], "Replicate": r["Replicate"], **idx})
+    return out
+
+
+# ── TUKEY HSD + CLD (convenience wrapper) ─────────────────────────────────────
+def tukey_cld(groups_dict, alpha=0.05):
+    """
+    groups_dict : label -> 1-D array of replicate values.
+    Runs statsmodels' Tukey HSD (Tukey–Kramer for unequal n) and returns
+    (letters, ns_pairs, means).
+    """
+    from statsmodels.stats.multicomp import pairwise_tukeyhsd
+    labels, vals = [], []
+    for k, v in groups_dict.items():
+        v = [x for x in np.asarray(v, float) if not np.isnan(x)]
+        labels += [k] * len(v)
+        vals += v
+    res = pairwise_tukeyhsd(np.asarray(vals), np.asarray(labels), alpha=alpha)
+    gu = list(res.groupsunique)
+    ns_pairs, idx = set(), 0
+    for i in range(len(gu)):
+        for j in range(i + 1, len(gu)):
+            if not res.reject[idx]:
+                ns_pairs.add(frozenset((gu[i], gu[j])))
+            idx += 1
+    means = {k: float(np.nanmean(np.asarray(v, float))) for k, v in groups_dict.items()}
+    return compact_letter_display(ns_pairs, gu, means), ns_pairs, means
+
+
+# ── DUNN'S TEST (Bonferroni) ──────────────────────────────────────────────────
+def dunn_test(groups_dict):
+    """
+    Dunn (1964) pairwise z-test on mean ranks with tie correction and
+    Bonferroni adjustment. groups_dict: label -> 1-D array.
+    Returns list of dicts {g1, g2, z, p_raw, p_bonf}.
+    """
+    from scipy.stats import rankdata, norm
+    labels = list(groups_dict)
+    arrs = [np.asarray(groups_dict[k], float) for k in labels]
+    allv = np.concatenate(arrs)
+    N = len(allv)
+    ranks = rankdata(allv)
+    R, idx = [], 0
+    for a in arrs:
+        R.append(ranks[idx:idx + len(a)].mean()); idx += len(a)
+    _, counts = np.unique(allv, return_counts=True)
+    tie = sum(c ** 3 - c for c in counts if c > 1)
+    base = N * (N + 1) / 12.0 - tie / (12.0 * (N - 1))
+    m = len(labels) * (len(labels) - 1) // 2
+    out = []
+    for i in range(len(labels)):
+        for j in range(i + 1, len(labels)):
+            se = np.sqrt(base * (1.0 / len(arrs[i]) + 1.0 / len(arrs[j])))
+            z = abs(R[i] - R[j]) / se
+            p = float(2 * (1 - norm.cdf(z)))
+            out.append({"g1": labels[i], "g2": labels[j], "z": z,
+                        "p_raw": p, "p_bonf": min(1.0, p * m)})
+    return out
+
+
+# ── POOLED-RESIDUAL OUTLIER TEST ──────────────────────────────────────────────
+def residual_outlier_test(groups_dict, alpha=0.05):
+    """
+    Bonferroni outlier test on externally studentized residuals from the
+    one-way ANOVA model (Cook & Weisberg 1982; Weisberg 2014, ch. 9).
+
+    Unlike Dixon's Q or Grubbs' test, which use only the n replicates of one
+    treatment, this test estimates the error SD from ALL treatments (df_error
+    = N - k), so it keeps useful power when n = 3 per treatment.
+
+    groups_dict : label -> 1-D array of replicate values.
+    Returns list of dicts, one per observation: label, index within group,
+    value, t (studentized deleted residual), p_bonf, outlier (bool).
+    """
+    labs, vals = [], []
+    for k_, v in groups_dict.items():
+        for i, x in enumerate(np.asarray(v, float)):
+            if not np.isnan(x):
+                labs.append((k_, i)); vals.append(x)
+    vals = np.asarray(vals)
+    N = len(vals)
+    by = {}
+    for (k_, _), x in zip(labs, vals):
+        by.setdefault(k_, []).append(x)
+    k = len(by)
+    df_e = N - k
+    if df_e < 2:
+        return []
+    means = {g: np.mean(v) for g, v in by.items()}
+    ns = {g: len(v) for g, v in by.items()}
+    e = np.array([x - means[g] for (g, _), x in zip(labs, vals)])
+    h = np.array([1.0 / ns[g] for g, _ in labs])
+    sse = float(np.sum(e ** 2))
+    out = []
+    for j in range(N):
+        if h[j] >= 1.0:            # single-replicate group: residual is zero by construction
+            out.append({"label": labs[j][0], "index": labs[j][1], "value": vals[j],
+                        "t": np.nan, "p_bonf": np.nan, "outlier": False})
+            continue
+        s2_del = (sse - e[j] ** 2 / (1 - h[j])) / (df_e - 1)
+        t = e[j] / np.sqrt(s2_del * (1 - h[j])) if s2_del > 0 else np.inf
+        p = 2 * (1 - stats.t.cdf(abs(t), df_e - 1))
+        p_b = min(1.0, p * N)
+        out.append({"label": labs[j][0], "index": labs[j][1], "value": vals[j],
+                    "t": float(t), "p_bonf": float(p_b), "outlier": bool(p_b < alpha)})
+    return out
